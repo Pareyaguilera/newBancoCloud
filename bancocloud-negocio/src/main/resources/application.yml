@@ -13,17 +13,33 @@ spring:
       ddl-auto: none # Mantiene tus tablas intactas tal como las creamos
     show-sql: true
 
-  # 2. Conexión a RabbitMQ en tu EC2
+  # 2. Conexión a RabbitMQ en Docker Compose (local)
   rabbitmq:
-    host: 32.200.145.183 # La IP de tu máquina en AWS
+    host: localhost
     port: 5672
-    username: guest
-    password: guest
+    username: admin
+    password: admin123
     listener:
       simple:
-        acknowledge-mode: manual # ¡CRUCIAL! Habilita el ACK explícito que pide tu rúbrica
+        acknowledge-mode: manual
 
-# 3. Configuración Centralizada de Mensajería (Exigencia de la rúbrica)
+  # 3. Conexión al Clúster Kafka en Docker Compose
+  kafka:
+    bootstrap-servers: localhost:9092,localhost:9093
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      retries: 3
+    consumer:
+      group-id: grupo-analitica
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.bancocloud_negocio.dto"
+
+# 4. Configuración Centralizada de Mensajería (RabbitMQ + Kafka)
 bancocloud:
   rabbitmq:
     exchange: transferencia.exchange
@@ -33,8 +49,13 @@ bancocloud:
     routing-key:
       transferencias: transferencia.routing.key
       dlq: transferencia.dlq.routing.key
+  kafka:
+    topics:
+      transferencias: transferencias-eventos
+      alertas: alertas-fraude
+      dlt: transferencias-eventos.DLT
 
-# 4. Configuración de AWS Cognito para el Login
+# 5. Configuración de AWS Cognito para el Login
 aws:
   cognito:
     region: us-east-1
