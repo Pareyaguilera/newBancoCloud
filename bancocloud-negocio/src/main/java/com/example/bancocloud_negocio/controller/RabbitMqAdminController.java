@@ -10,7 +10,7 @@ import java.util.Map; // <-- Importación agregada para leer el JSON dinámico
 
 @RestController
 @RequestMapping("/api/admin/rabbitmq")
-@CrossOrigin(origins = "http://localhost:4200") // Permiso para Angular
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:5173"})
 public class RabbitMqAdminController {
 
     private final RabbitMqAdminService rabbitMqAdminService;
@@ -48,6 +48,15 @@ public class RabbitMqAdminController {
     public ResponseEntity<String> crearExchange(@RequestBody Map<String, String> request) {
         rabbitMqAdminService.crearExchange(request.get("name"));
         return ResponseEntity.ok("Exchange '" + request.get("name") + "' declarado exitosamente.");
+    }
+
+    @DeleteMapping("/exchanges/{name}")
+    public ResponseEntity<String> eliminarExchange(@PathVariable String name) {
+        boolean eliminado = rabbitMqAdminService.eliminarExchange(name);
+        if (eliminado) {
+            return ResponseEntity.ok("Exchange '" + name + "' eliminado exitosamente.");
+        }
+        return ResponseEntity.badRequest().body("No se pudo eliminar el exchange. Verifica si existe.");
     }
 
     @PostMapping("/bindings")

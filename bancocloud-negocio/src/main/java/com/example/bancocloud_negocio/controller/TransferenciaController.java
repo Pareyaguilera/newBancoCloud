@@ -17,7 +17,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/transferencias")
-@CrossOrigin(origins = "http://localhost:4200") // <-- Permiso CORS agregado aquí
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:5173"}) // <-- Permiso CORS agregado aquí
 public class TransferenciaController {
 
     private final TransferenciaRepository transferenciaRepository;
@@ -45,9 +45,8 @@ public class TransferenciaController {
 
         Transferencia guardada = transferenciaRepository.save(transferencia);
 
-        // 1. Flujo transaccional intacto en RabbitMQ (incluye truco 999 para DLQ)
-        String idAEnviar = "999".equals(request.getCuentaOrigen()) ? "999" : guardada.getId().toString();
-        transferenciaProducer.enviarTransferencia(idAEnviar);
+        // 1. Flujo transaccional en RabbitMQ (el consumer valida cuentaOrigen "999" para DLQ)
+        transferenciaProducer.enviarTransferencia(String.valueOf(guardada.getId()));
 
         // 2. Flujo de streaming y analítica en paralelo hacia Kafka
         kafkaEventProducer.publicarEventoTransferencia(new TransferenciaEventoDto(

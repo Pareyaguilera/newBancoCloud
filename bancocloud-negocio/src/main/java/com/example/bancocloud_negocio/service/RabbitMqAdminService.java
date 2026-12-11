@@ -45,6 +45,10 @@ public class RabbitMqAdminService {
         return amqpAdmin.deleteQueue(nombreCola);
     }
 
+    public boolean eliminarExchange(String nombreExchange) {
+        return amqpAdmin.deleteExchange(nombreExchange);
+    }
+
     // --- GESTIÓN DE MENSAJES (ACK Manual) ---
     public String procesarSiguienteMensajeManual() {
         return rabbitTemplate.execute(channel -> {

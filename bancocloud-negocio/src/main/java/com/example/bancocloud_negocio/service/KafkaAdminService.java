@@ -10,6 +10,9 @@ import org.apache.kafka.common.config.ConfigResource;
 import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.stereotype.Service;
+import org.apache.kafka.clients.admin.AlterConfigOp;
+import org.apache.kafka.clients.admin.ConfigEntry;
+import org.apache.kafka.clients.admin.NewPartitions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -90,4 +93,28 @@ public class KafkaAdminService {
                     .toList();
         }
     }
+
+    public void modificarTopico(String nombre, Integer nuevasParticiones, String nuevaRetencionMs) throws Exception {
+        try (AdminClient client = AdminClient.create(kafkaAdmin.getConfigurationProperties())) {
+            if (nuevasParticiones != null && nuevasParticiones > 0) {
+                TopicDescription desc = client.describeTopics(Collections.singletonList(nombre))
+                        .allTopicNames().get().get(nombre);
+                if (nuevasParticiones > desc.partitions().size()) {
+                    client.createPartitions(Collections.singletonMap(nombre, NewPartitions.increaseTo(nuevasParticiones)))
+                            .all().get();
+                }
+            }
+
+            if (nuevaRetencionMs != null && !nuevaRetencionMs.isBlank()) {
+                ConfigResource resource = new ConfigResource(ConfigResource.Type.TOPIC, nombre);
+                AlterConfigOp op = new AlterConfigOp(
+                        new ConfigEntry(TopicConfig.RETENTION_MS_CONFIG, nuevaRetencionMs),
+                        AlterConfigOp.OpType.SET
+                );
+                client.incrementalAlterConfigs(Collections.singletonMap(resource, Collections.singletonList(op)))
+                        .all().get();
+            }
+        }
+    }
+
 }

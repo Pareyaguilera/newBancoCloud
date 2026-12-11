@@ -23,6 +23,9 @@ public class KafkaConfig {
     @Value("${bancocloud.kafka.topics.dlt}")
     private String topicDlt;
 
+    @Value("${bancocloud.kafka.topics.streams-alertas}")
+    private String topicStreamsAlertas;
+
     // Tópico 1: Flujo principal de eventos de transferencias (retención 7 días, limpieza delete)
     @Bean
     public NewTopic transferenciasEventosTopic() {
@@ -52,6 +55,16 @@ public class KafkaConfig {
                 .partitions(1)
                 .replicas(2)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "1209600000") // 14 días
+                .build();
+    }
+
+    // Tópico de salida para la topología de Kafka Streams (transferencias >= $500.000)
+    @Bean
+    public NewTopic transferenciasAltoValorTopic() {
+        return TopicBuilder.name(topicStreamsAlertas)
+                .partitions(3)
+                .replicas(3)
+                .config(TopicConfig.RETENTION_MS_CONFIG, "604800000") // 7 días
                 .build();
     }
 

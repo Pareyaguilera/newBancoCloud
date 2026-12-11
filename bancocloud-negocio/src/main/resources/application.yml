@@ -4,13 +4,13 @@ server:
 spring:
   # 1. Conexión a tu Base de Datos RDS en AWS
   datasource:
-    url: jdbc:mysql://bancocloud-db.cfqs6cqcm0ux.us-east-1.rds.amazonaws.com:3306/bancocloud
+    url: jdbc:mysql://bancocloud-db.c0yxxpiwyzqd.us-east-1.rds.amazonaws.com:3306/bancocloud
     username: admin
     password: BancoCloud2026*
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: none # Mantiene tus tablas intactas tal como las creamos
+      ddl-auto: update # Crea automáticamente las tablas en tu nueva BD RDS
     show-sql: true
 
   # 2. Conexión a RabbitMQ en Docker Compose (local)
@@ -23,9 +23,9 @@ spring:
       simple:
         acknowledge-mode: manual
 
-  # 3. Conexión al Clúster Kafka en Docker Compose
+  # 3. Conexión al Clúster Kafka en Docker Compose (3 Brokers)
   kafka:
-    bootstrap-servers: localhost:9092,localhost:9093
+    bootstrap-servers: localhost:9092,localhost:9093,localhost:9094
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
@@ -38,6 +38,8 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         spring.json.trusted.packages: "com.example.bancocloud_negocio.dto"
+    streams:
+      application-id: bancocloud-streams-app
 
 # 4. Configuración Centralizada de Mensajería (RabbitMQ + Kafka)
 bancocloud:
@@ -54,9 +56,11 @@ bancocloud:
       transferencias: transferencias-eventos
       alertas: alertas-fraude
       dlt: transferencias-eventos.DLT
+      streams-alertas: transferencias-alto-valor
 
-# 5. Configuración de AWS Cognito para el Login
+# 5. Configuración de AWS Cognito para el Login y validación JWT
 aws:
   cognito:
     region: us-east-1
-    clientId: u9h5ftgvkotv3gil802h8vdcq # Reemplaza con tu ID real de Cognito
+    userPoolId: us-east-1_Ud8ZsO3jp
+    clientId: 6a65f3t8l15ad4qjhsaugpqber
